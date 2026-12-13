@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}
+  {{ '首页' if page_kind == 'home' else '全部商品' }}
+{% endblock %}
+{% macro category_icon(name) %}
+  <svg viewBox="0 0 24 24"
+       aria-hidden="true"
+       fill="none"
+       stroke="currentColor"
+       stroke-width="1.7"
+       stroke-linecap="round"
+       stroke-linejoin="round">
+    {% if name == "全部商品" %}
+      <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+    {% elif name == "教材" %}
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z" />
+      <path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8" />
+    {% elif name == "电子产品" %}
+      <rect x="3" y="4" width="18" height="13" rx="2" />
+      <path d="M8 21h8m-4-4v4" />
+    {% elif name == "生活用品" %}
+      <path d="M5 8h14l-1.2 10.4a2 2 0 0 1-2 1.6H8.2a2 2 0 0 1-2-1.6z" />
+      <path d="M8 8V6a4 4 0 0 1 8 0v2m4 2h1a2 2 0 0 1 0 4h-1" />
+    {% elif name == "运动户外" %}
+      <circle cx="12" cy="12" r="9" />
+      <path d="M5.6 5.6 18.4 18.4M18.4 5.6 5.6 18.4M3.2 9h17.6M3.2 15h17.6" />
+    {% elif name == "服饰箱包" %}
+      <path d="M7 8V6a5 5 0 0 1 10 0v2m-13 0h16l1 12H3z" />
+      <path d="M9 11v2m6-2v2" />
+    {% elif name == "美妆个护" %}
+      <path d="M9 4h6m-5 0v5l-3 3v8h10v-8l-3-3V4m-5 10h6" />
+      <path d="M11 2h2" />
+    {% elif name == "兴趣爱好" %}
+      <path d="M6 9h12a3 3 0 0 1 2.8 2l1.1 4.2a2.2 2.2 0 0 1-3.6 2.2l-2-1.7H7.7l-2 1.7a2.2 2.2 0 0 1-3.6-2.2L3.2 11A3 3 0 0 1 6 9Z" />
+      <path d="M7 12v4m-2-2h4m7-.5h.01M18 14.5h.01" />
+    {% else %}
+      <circle cx="5" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none" />
+    {% endif %}
+  </svg>
+{% endmacro %}
+{% block content %}
+  {% if page_kind == "home" %}
+    <section class="market-welcome">
+      <div class="welcome-copy">
+        <h1>校园闲置，校内转让</h1>
+        <p>教材、数码、宿舍用品，发布和找货都在这里。</p>
+      </div>
+      <div class="welcome-side">
+        <div class="welcome-count">
+          <strong>{{ for_sale_count }} </strong><span>件在售</span>
+        </div>
+        <a class="welcome-action"
+           href="{{ url_for('marketplace.new_product') if current_user.is_authenticated else url_for('auth.login', next=url_for('marketplace.new_product')) }}">＋ 发布闲置</a>
+      </div>
+    </section>
+  {% else %}
+    <section class="products-page-heading">
+      <div>
+        <h1>全部商品</h1>
+        <p>可按分类、价格筛选，也可以直接搜索商品名称。</p>
+      </div>
+      <a class="list-publish-link"
+         href="{{ url_for('marketplace.new_product') if current_user.is_authenticated else url_for('auth.login', next=url_for('marketplace.new_product')) }}">{{ '发布商品' if current_user.is_authenticated else '登录后发布' }} <span>→</span>
+      </a>
+    </section>
+  {% endif %}
+  <section class="catalog-section" aria-label="校园商品目录">
+    <nav class="category-grid"
+         aria-label="商品分类">
+      <span class="category-label">商品分类</span>
+      <a class="category-tile {{ 'active' if not category else '' }}"
+         href="{{ url_for('marketplace.product_list', q=keyword or None) }}">{{ category_icon("全部商品") }}
+        <span>全部商品</span>
+      </a>
+      {% for item in categories %}
+        <a class="category-tile {{ 'active' if item == category else '' }}"
+           href="{{ url_for('marketplace.product_list', category=item, q=keyword or None) }}">{{ category_icon(item) }}
+          <span>{{ '教材书籍' if item == '教材' else item }}</span>
+        </a>
+      {% endfor %}
+    </nav>
+    <div class="catalog-heading" id="products">
+      <div>
+        <h2>
+          {{ '最新发布' if page_kind == 'home' else ('搜索结果' if keyword else (('教材书籍' if category == '教材' else category) if category else '全部商品')) }}
+        </h2>
+      </div>
+      <div class="catalog-meta">
+        <span class="catalog-total"><b>{{ pagination.total }}
+          </b>
+          <small>件在售商品</small></span>
+        {% if page_kind == "home" %}
+          <a class="home-view-all"
+             href="{{ url_for('marketplace.product_list') }}">查看全部 <span aria-hidden="true">→</span>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+    {% if page_kind == "products" %}
+      <div class="market-tools">
+        <form class="price-filter"
+              method="get"
+              action="{{ url_for('marketplace.product_list') }}">
+          {% if keyword %}
+            <input type="hidden" name="q" value="{{ keyword }}">
+          {% endif %}
+          {% if category %}
+            <input type="hidden" name="category" value="{{ category }}">
+          {% endif %}
+          <input type="hidden" name="sort" value="{{ sort }}">
+          <span>价格区间</span>
+          <label>
+            <span class="sr-only">最低价格</span>
+            <input name="min_price"
+                   inputmode="decimal"
+                   placeholder="最低价"
+                   value="{{ min_price }}">
+          </label>
+          <em>—</em>
+          <label>
+            <span class="sr-only">最高价格</span>
+            <input name="max_price"
+                   inputmode="decimal"
+                   placeholder="最高价"
+                   value="{{ max_price }}">
+          </label>
+          <button type="submit">筛选</button>
+          {% if min_price or max_price %}
+            <a class="clear-filter"
+               href="{{ url_for('marketplace.product_list', q=keyword or None, category=category or None, sort=sort) }}">清除</a>
+          {% endif %}
+        </form>
+        <nav class="sort-tabs" aria-label="商品排序">
+          {% for value, label in [('latest','最新发布'),('popular','人气优先'),('price_asc','价格低到高'),('price_desc','价格高到低')] %}
+            <a class="{{ 'selected' if sort == value else '' }}"
+               href="{{ url_for('marketplace.product_list', q=keyword or None, category=category or None, sort=value, min_price=min_price or None, max_price=max_price or None) }}">{{ label }}
+            </a>
+          {% endfor %}
+        </nav>
+      </div>
+    {% endif %}
+    {% if keyword %}
+      <p class="search-hint">
+        正在搜索：<b>“{{ keyword }}”</b>
+        <a href="{{ url_for('marketplace.product_list', category=category or None) }}">清除</a>
+      </p>
+    {% endif %}
+    {% if products %}
+      <div class="product-grid">
+        {% for product in products %}
+          <article class="product-card">
+            <div class="product-photo-wrap">
+              <a class="product-photo"
+                 href="{{ url_for('marketplace.product_detail', product_id=product.id) }}">
+                {% set photo = sample_photo(product) %}
+                {% if photo %}
+                  <img src="{{ url_for('static', filename='images/' ~ photo) }}"
+                       alt="{{ product.title }}"
+                       loading="lazy">
+                  <span class="photo-sample">示意图</span>
+                {% elif product.images %}
+                  <img src="{{ url_for('static', filename='uploads/' ~ product.images[0].filename) }}"
+                       alt="{{ product.title }}"
+                       loading="lazy">
+                {% else %}
+                  <img class="product-placeholder-image"
+                       src="{{ url_for('static', filename='images/' ~ {'教材':'category-book.svg','电子产品':'category-electronics.svg','生活用品':'category-living.svg','运动户外':'category-sport.svg','其他':'category-other.svg'}.get(product.category, 'category-other.svg')) }}"
+                       alt="{{ product.category }}"
+                       loading="lazy">
+                {% endif %}
+              </a>
+              <span class="photo-category">{{ product.category }}
+              </span>
+              {% if current_user.is_authenticated and current_user.id != product.seller_id %}
+                <form class="card-favorite"
+                      method="post"
+                      action="{{ url_for('marketplace.remove_favorite' if product.id in favorite_ids else 'marketplace.add_favorite', product_id=product.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit"
+                          aria-label="{{ '取消收藏' if product.id in favorite_ids else '收藏商品' }}"
+                          title="{{ '取消收藏' if product.id in favorite_ids else '收藏商品' }}">
+                    {{ '★' if product.id in favorite_ids else '☆' }}
+                  </button>
+                </form>
+              {% elif not current_user.is_authenticated %}
+                <a class="card-favorite"
+                   href="{{ url_for('auth.login', next=url_for('marketplace.product_detail', product_id=product.id)) }}"
+                   aria-label="登录后收藏"
+                   title="登录后收藏">☆</a>
+              {% endif %}
+            </div>
+            <div class="product-info">
+              <a class="product-title"
+                 href="{{ url_for('marketplace.product_detail', product_id=product.id) }}">{{ product.title }}
+              </a>
+              <div class="marketplace-price">
+                <strong>¥ {{ '%.2f'|format(product.price) }} </strong><span>在售</span>
+              </div>
+              <div class="marketplace-meta">
+                <span><i class="seller-dot">{{ product.seller.display_name[:1] }}
+                  </i>{{ product.seller.display_name }}
+                </span><time>{{ product.created_at.strftime("%m-%d") }} 发布</time>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span>⌕</span>
+        <h3>暂时没有找到相关商品</h3>
+        <p>换个关键词试试，或清除筛选条件。</p>
+        <a class="button button-outline"
+           href="{{ url_for('marketplace.product_list') }}">查看全部商品</a>
+      </div>
+    {% endif %}
+    {% if page_kind == "products" and pagination.pages > 1 %}
+      <nav class="pagination" aria-label="商品列表分页">
+        {% if pagination.has_prev %}
+          <a href="{{ url_for('marketplace.product_list', page=pagination.prev_num, q=keyword or None, category=category or None, sort=sort, min_price=min_price or None, max_price=max_price or None) }}">← 上一页</a>
+        {% endif %}
+        <span>第 {{ pagination.page }} / {{ pagination.pages }} 页</span>
+        {% if pagination.has_next %}
+          <a href="{{ url_for('marketplace.product_list', page=pagination.next_num, q=keyword or None, category=category or None, sort=sort, min_price=min_price or None, max_price=max_price or None) }}">下一页 →</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </section>
+{% endblock %}

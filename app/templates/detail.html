@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}
+  {{ product.title }}
+{% endblock %}
+{% block content %}
+  <div class="breadcrumbs">
+    <a href="{{ url_for('marketplace.index') }}">集市首页</a><span>／</span><span>{{ product.category }}
+    </span>
+  </div>
+  <section class="detail-layout">
+    <div class="detail-gallery">
+      {% set photo = sample_photo(product) %}
+      {% if photo %}
+        <img src="{{ url_for('static', filename='images/' ~ photo) }}"
+             alt="{{ product.title }}">
+        <span class="photo-sample detail-photo-sample">示意图</span>
+      {% elif product.images %}
+        {% for image in product.images %}
+          <img src="{{ url_for('static', filename='uploads/' ~ image.filename) }}"
+               alt="{{ product.title }} {{ loop.index }}">
+        {% endfor %}
+      {% else %}
+        <div class="photo-placeholder detail-placeholder">集</div>
+      {% endif %}
+    </div>
+    <div class="detail-summary">
+      <h1>{{ product.title }}</h1>
+      <div class="detail-price">
+        ¥ {{ '%.2f'|format(product.price) }} <span>{{ '管理员已屏蔽' if product.admin_hidden else product.status }}
+        </span>
+      </div>
+      <div class="seller-line">
+        <span class="avatar">{{ product.seller.display_name[:1] }}
+        </span><span><b>{{ product.seller.display_name }}
+          </b>
+          <small>发布于 {{ product.created_at.strftime("%Y-%m-%d") }} </small></span>
+        </div>
+        <div class="detail-description">
+          <h2>商品介绍</h2>
+          <p>{{ product.description }}</p>
+        </div>
+        <div class="detail-actions">
+          {% if current_user.is_authenticated and current_user.id != product.seller_id %}
+            <form method="post"
+                  action="{{ url_for('marketplace.remove_favorite' if is_favorite else 'marketplace.add_favorite', product_id=product.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="button {{ 'button-quiet' if is_favorite else 'button-outline' }}"
+                      type="submit">{{ '★ 取消收藏' if is_favorite else '☆ 收藏商品' }}</button>
+            </form>
+          {% endif %}
+          {% if current_user.is_authenticated and current_user.id == product.seller_id %}
+            <a class="button button-quiet" href="{{ url_for('account.dashboard') }}">管理我的商品</a>
+          {% elif not current_user.is_authenticated %}
+            <a class="button button-outline"
+               href="{{ url_for('auth.login', next=request.path) }}">登录后收藏或留言</a>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+    <section class="message-section" id="messages">
+      <div class="section-heading">
+        <div>
+          <h2>留言与回复</h2>
+        </div>
+        <span class="result-count">{{ main_messages|length }} 条留言</span>
+      </div>
+      {% if current_user.is_authenticated and current_user.id != product.seller_id and product.status == "在售" and not product.admin_hidden %}
+        <form class="message-form"
+              method="post"
+              action="{{ url_for('marketplace.leave_message', product_id=product.id) }}">
+          {{ form.hidden_tag() }}
+          {{ form.content(class_='form-control textarea', placeholder='询问商品细节、交易时间或地点……', rows='3', maxlength='500') }}
+          {% for error in form.content.errors %}
+            <small class="field-error">{{ error }}</small>
+          {% endfor %}
+          <button class="button button-primary" type="submit">发送留言</button>
+        </form>
+      {% elif not current_user.is_authenticated %}
+        <p class="muted message-login">登录后即可向卖家留言。</p>
+      {% endif %}
+      <div class="message-list">
+        {% for message in main_messages %}
+          <article class="message-card">
+            <div class="message-head">
+              <span class="avatar avatar-small">{{ message.author.display_name[:1] }}
+              </span><b>{{ message.author.display_name }}
+              </b><time>{{ message.created_at.strftime("%Y-%m-%d %H:%M") }}
+              </time>
+            </div>
+            <p>{{ message.content }}</p>
+            {% for reply in message.replies %}
+              <div class="reply-card">
+                <b>卖家回复 · {{ reply.author.display_name }}
+                </b>
+                <p>{{ reply.content }}</p>
+                <time>{{ reply.created_at.strftime("%Y-%m-%d %H:%M") }}
+                </time>
+              </div>
+            {% endfor %}
+            {% if message.id in reply_forms %}
+              <form class="reply-form"
+                    method="post"
+                    action="{{ url_for('marketplace.reply_message', message_id=message.id) }}">
+                {{ reply_forms[message.id].hidden_tag() }}
+                {{ reply_forms[message.id].content(class_='form-control', placeholder='回复这条留言', maxlength='500') }}
+                <button class="text-button" type="submit">回复</button>
+              </form>
+            {% endif %}
+          </article>
+        {% else %}
+          <div class="empty-inline">暂无留言。想了解成色或取货地点，可以在这里问卖家。</div>
+        {% endfor %}
+      </div>
+    </section>
+{% endblock %}

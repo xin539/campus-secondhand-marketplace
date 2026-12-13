@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}
+  {{ '注册' if mode == 'register' else '登录' }}
+{% endblock %}
+{% block content %}
+  <section class="auth-page {{ 'auth-page-register' if mode == 'register' else 'auth-page-login' }}"
+           aria-label="{{ '注册' if mode == 'register' else '登录' }}校园集市">
+    <div class="auth-card">
+      <section class="auth-panel">
+        <h2>{{ '创建你的账号' if mode == 'register' else '登录校园集市' }}</h2>
+        <p class="auth-description">
+          {{ '注册后即可发布商品、收藏和留言。' if mode == 'register' else '使用已注册的账号登录。' }}
+        </p>
+        <form class="auth-form" method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {% for field in form if field.name not in ['csrf_token', 'submit'] %}
+            <div class="form-field">
+              <label for="{{ field.id }}">{{ field.label.text }}</label>
+              <div class="auth-input-wrap">
+                {% if field.name == "username" %}
+                  <svg class="auth-field-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="3.5" />
+                    <path d="M5.5 19c.4-3.1 2.8-5 6.5-5s6.1 1.9 6.5 5" />
+                  </svg>
+                {% elif field.type == "PasswordField" %}
+                  <svg class="auth-field-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="5" y="10" width="14" height="10" rx="2" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                  </svg>
+                {% endif %}
+                {{ field(class_='form-control auth-control', autocomplete=('new-password' if mode == 'register' else 'current-password') if field.type == 'PasswordField' else ('username' if field.name == 'username' else 'off'), placeholder=('请输入账号' if field.name == 'username' else ('请输入密码' if field.type == 'PasswordField' and field.name == 'password' else '请再次输入密码' if field.type == 'PasswordField' else '请输入' + field.label.text))) }}
+                {% if field.name == "password" and mode != "register" %}
+                  <button class="password-toggle"
+                          type="button"
+                          aria-label="显示密码"
+                          aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" />
+                      <circle cx="12" cy="12" r="2.5" />
+                      <path class="eye-slash" d="m4 4 16 16" />
+                    </svg>
+                  </button>
+                {% endif %}
+              </div>
+              {% for error in field.errors %}
+                <small class="field-error">{{ error }}</small>
+              {% endfor %}
+            </div>
+          {% endfor %}
+          <button class="auth-submit" type="submit">
+            {{ '创建账号' if mode == 'register' else '登录' }} <span aria-hidden="true">→</span>
+          </button>
+        </form>
+        <p class="auth-switch">
+          {{ '已经有账号？' if mode == 'register' else '还没有账号？' }} <a href="{{ url_for('auth.login' if mode == 'register' else 'auth.register') }}">{{ '去登录' if mode == 'register' else '立即注册' }}
+          </a>
+        </p>
+      </section>
+    </div>
+  </section>
+  {% if mode != "register" %}
+    <script>
+document.querySelectorAll('.password-toggle').forEach((button) => {
+  button.addEventListener('click', () => {
+    const input = button.parentElement.querySelector('input');
+    const showing = input.type === 'password';
+    input.type = showing ? 'text' : 'password';
+    button.setAttribute('aria-pressed', String(showing));
+    button.setAttribute('aria-label', showing ? '隐藏密码' : '显示密码');
+    button.classList.toggle('is-visible', showing);
+  });
+});
+    </script>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% macro thumbnail(product) %}
+  {% set photo = sample_photo(product) %}
+  {% if photo %}
+    <img src="{{ url_for('static', filename='images/' ~ photo) }}"
+         alt="{{ product.title }}示意图">
+  {% elif product.images %}
+    <img src="{{ url_for('static', filename='uploads/' ~ product.images[0].filename) }}"
+         alt="{{ product.title }}">
+  {% else %}
+    {{ caller() }}
+  {% endif %}
+{% endmacro %}
+{% macro category_icon(category) %}
+  {{ {'教材':'📚','电子产品':'🎧','生活用品':'☕','运动户外':'🏸','其他':'✨'}.get(category, '🛍️') }}
+{% endmacro %}
+{% block title %}个人中心{% endblock %}
+{% block content %}
+  <section class="page-heading dashboard-heading">
+    <h1>你好，{{ current_user.display_name }}</h1>
+    <p>查看发布的商品、收藏和收到的留言。</p>
+    <a class="button button-primary"
+       href="{{ url_for('marketplace.new_product') }}">＋ 发布闲置</a>
+  </section>
+  <nav class="tabs">
+    <a class="{{ 'active' if tab == 'listings' else '' }}"
+       href="{{ url_for('account.dashboard', tab='listings') }}">我发布的 <span>{{ counts.listings }}
+      </span>
+    </a>
+    <a class="{{ 'active' if tab == 'favorites' else '' }}"
+       href="{{ url_for('account.dashboard', tab='favorites') }}">我的收藏 <span>{{ counts.favorites }}
+      </span>
+    </a>
+    <a class="{{ 'active' if tab == 'messages' else '' }}"
+       href="{{ url_for('account.dashboard', tab='messages') }}">收到的留言 <span>{{ counts.messages }}
+      </span>
+    </a>
+  </nav>
+  {% if tab == "listings" %}
+    <section class="dashboard-list">
+      {% for product in entries %}
+        <article class="manage-card">
+          <a class="manage-photo"
+             href="{{ url_for('marketplace.product_detail', product_id=product.id) }}">
+            {% call thumbnail(product) %}
+              <span class="photo-placeholder">{{ category_icon(product.category) }}
+              </span>
+            {% endcall %}
+          </a>
+          <div class="manage-main">
+            <a class="product-title"
+               href="{{ url_for('marketplace.product_detail', product_id=product.id) }}">{{ product.title }}
+            </a>
+            <p>{{ product.category }} · ¥ {{ '%.2f'|format(product.price) }}</p>
+            <span class="status-badge status-{{ 'sale' if product.status == '在售' else ('sold' if product.status == '已售' else 'off') }}">{{ '管理员已屏蔽' if product.admin_hidden else product.status }}
+            </span>
+          </div>
+          <div class="manage-actions">
+            <form method="post"
+                  action="{{ url_for('account.update_product_status', product_id=product.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="status" aria-label="修改商品状态">
+                {% for status in product_statuses %}
+                  <option {{ 'selected' if product.status == status else '' }}>{{ status }}
+                  </option>
+                {% endfor %}
+              </select>
+              <button class="text-button" type="submit">更新</button>
+            </form>
+            <form method="post"
+                  action="{{ url_for('account.delete_product', product_id=product.id) }}"
+                  onsubmit="return confirm('确定删除这件商品及其留言吗？此操作不可撤销。')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="text-button text-danger" type="submit">删除</button>
+            </form>
+          </div>
+        </article>
+      {% else %}
+        <div class="empty-state">
+          <span>＋</span>
+          <h3>你还没有发布商品</h3>
+          <p>发布时请填写价格、商品情况并上传照片。</p>
+          <a class="button button-primary"
+             href="{{ url_for('marketplace.new_product') }}">发布闲置</a>
+        </div>
+      {% endfor %}
+    </section>
+  {% elif tab == "favorites" %}
+    <section class="product-grid">
+      {% for favorite in entries %}
+        {% set product = favorite.product %}
+        <article class="product-card">
+          <a class="product-photo"
+             href="{{ url_for('marketplace.product_detail', product_id=product.id) }}">
+            {% call thumbnail(product) %}
+              <div class="product-art">
+                <span class="product-art-icon">{{ category_icon(product.category) }}
+                </span><span class="product-art-label">{{ product.category }}</span>
+              </div>
+            {% endcall %}
+            <span class="photo-category">{{ product.category }}</span>
+          </a>
+          <div class="product-info">
+            <a class="product-title"
+               href="{{ url_for('marketplace.product_detail', product_id=product.id) }}">{{ product.title }}
+            </a>
+            <div class="product-bottom">
+              <strong>¥ {{ '%.2f'|format(product.price) }}
+              </strong><span>{{ product.status }}</span>
+            </div>
+          </div>
+        </article>
+      {% else %}
+        <div class="empty-state">
+          <span>☆</span>
+          <h3>收藏夹还是空的</h3>
+          <p>商品页点击收藏后，可以在这里找到。</p>
+          <a class="button button-outline"
+             href="{{ url_for('marketplace.index') }}">去逛一逛</a>
+        </div>
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="received-list">
+      {% for message in entries %}
+        <article class="received-card">
+          <div class="message-head">
+            <span class="avatar avatar-small">{{ message.author.display_name[:1] }}
+            </span><b>{{ message.author.display_name }}
+            </b><time>{{ message.created_at.strftime("%Y-%m-%d %H:%M") }}
+            </time>
+          </div>
+          <p>{{ message.content }}</p>
+          <div class="received-context">
+            关于商品：<a href="{{ url_for('marketplace.product_detail', product_id=message.product_id) }}">{{ message.product.title }}
+            </a>
+          </div>
+          <a class="text-button"
+             href="{{ url_for('marketplace.product_detail', product_id=message.product_id) }}#messages">查看并回复 →</a>
+        </article>
+      {% else %}
+        <div class="empty-inline">还没有收到买家留言。</div>
+      {% endfor %}
+    </section>
+  {% endif %}
+{% endblock %}

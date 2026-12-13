@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="校园闲置好物发布、浏览、收藏与留言平台">
+    <title>{% block title %}校园集市{% endblock %} · 校园集市</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/site.css', v=31) }}">
+  </head>
+  <body class="{{ 'auth-route' if request.endpoint in ['auth.login', 'auth.register'] else '' }}">
+    <header class="topbar">
+      <div class="wrap nav-row">
+        <a class="brand" href="{{ url_for('marketplace.index') }}"><span class="brand-mark" aria-hidden="true">集</span><span>校园集市<small>校园二手交易</small></span>
+        </a>
+        <nav class="primary-links" aria-label="主导航">
+          <a class="{{ 'current' if request.path == url_for('marketplace.index') else '' }}"
+             href="{{ url_for('marketplace.index') }}">首页</a>
+          {% if request.endpoint not in ["auth.login", "auth.register"] %}
+            <a class="{{ 'current' if request.path == url_for('marketplace.product_list') else '' }}"
+               href="{{ url_for('marketplace.product_list') }}">全部商品</a>
+            <a class="{{ 'current' if request.path == url_for('marketplace.new_product') else '' }}"
+               href="{{ url_for('marketplace.new_product') if current_user.is_authenticated else url_for('auth.login', next=url_for('marketplace.new_product')) }}">发布商品</a>
+            <a href="{{ url_for('account.dashboard') if current_user.is_authenticated else url_for('auth.login', next=url_for('account.dashboard')) }}">个人中心</a>
+          {% endif %}
+        </nav>
+        {% if request.endpoint in ["marketplace.index", "marketplace.product_list"] %}
+          <form class="header-search"
+                method="get"
+                action="{{ url_for('marketplace.product_list') }}">
+            <span aria-hidden="true">⌕</span>
+            <input aria-label="搜索商品"
+                   type="search"
+                   name="q"
+                   value="{{ keyword or '' }}"
+                   maxlength="80"
+                   placeholder="搜索商品名称">
+            <input type="hidden" name="category" value="{{ category or '' }}">
+            <button type="submit">搜索</button>
+          </form>
+        {% endif %}
+        <nav class="account-links" aria-label="账号操作">
+          {% if current_user.is_authenticated and current_user.is_admin %}
+            <a href="{{ url_for('admin.dashboard') }}">后台管理</a>
+          {% endif %}
+          {% if current_user.is_authenticated %}
+            <form class="inline-form"
+                  method="post"
+                  action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="nav-button" type="submit">退出</button>
+            </form>
+            <span class="user-chip">{{ current_user.display_name }}</span>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}">登录</a>
+            <a class="nav-join" href="{{ url_for('auth.register') }}">注册</a>
+          {% endif %}
+        </nav>
+      </div>
+    </header>
+    <main class="wrap main-content">
+      {% with notices = get_flashed_messages(with_categories=true) %}
+        {% if notices %}
+          <div class="notices" aria-live="polite">
+            {% for category, message in notices %}
+              <div class="notice notice-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">校园集市 · 商品信息由发布者提供，交易细节请先与卖家确认。</div>
+    </footer>
+  </body>
+</html>
